@@ -1,0 +1,3 @@
+# Versión simplificada - solo NumPy (sin PyBullet)
+numpy>=1.24.0
+
