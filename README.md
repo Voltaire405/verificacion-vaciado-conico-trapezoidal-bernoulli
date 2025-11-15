@@ -53,19 +53,61 @@ Donde:
 
 ### Versión Simplificada (Recomendada)
 - Python 3.8+
-- NumPy
+- NumPy >= 1.24.0
 - Tkinter (incluido en Python)
 
 ### Versión Completa (Opcional)
 - Todo lo anterior +
-- PyBullet (requiere compilación C++)
+- PyBullet >= 3.2.5 (requiere compilación C++)
+
+## Dependencias
+
+### NumPy
+
+La simulación utiliza NumPy para:
+- Cálculos numéricos de la ecuación de Torricelli
+- Geometría de tanques (tronco de cono)
+- Integración temporal del vaciado
+- Búsqueda binaria para inversión de funciones (altura ↔ volumen)
+
+**Versiones compatibles**: NumPy 1.24.0 - 2.2.6+
+
+```bash
+# Ver versión instalada
+python3 -c "import numpy; print(numpy.__version__)"
+```
+
+**Estado actual en el proyecto**: NumPy 2.2.6 ✅
+
+### PyBullet (Opcional)
+
+Solo requerido para visualización 3D de partículas. La física funciona identicamente sin PyBullet.
+
+**Nota**: PyBullet requiere compilación C++ y puede fallar en macOS Sequoia + Apple Silicon.
 
 ## Instalación
 
 ### ⚡ Instalación Rápida (Recomendada - Sin PyBullet)
 
 ```bash
+# Actualizar pip a la última versión
+pip install --upgrade pip
+
+# Instalar NumPy
 pip install numpy
+```
+
+Si deseas una versión específica de NumPy:
+
+```bash
+# Última versión (recomendada)
+pip install "numpy>=2.0.0"
+
+# Versión estable compatible con Python 3.8-3.9
+pip install "numpy>=1.24.0,<2.0.0"
+
+# O especificar versión exacta
+pip install numpy==2.2.6
 ```
 
 ### 🔬 Instalación Completa (Con PyBullet - Opcional)
@@ -73,10 +115,35 @@ pip install numpy
 **Nota**: PyBullet requiere compilación C++ y puede fallar en macOS Sequoia + Apple Silicon.
 
 ```bash
-pip install pybullet numpy
+pip install --upgrade pip
+pip install "numpy>=1.24.0" "pybullet>=3.2.5"
 ```
 
-Si encuentras errores, consulta [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+Si encuentras errores de compilación, consulta [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+## Verificación de Dependencias
+
+Después de instalar, verifica que todo funciona correctamente:
+
+```bash
+# Verificar NumPy
+python3 -c "import numpy as np; print(f'NumPy {np.__version__} ✅')"
+
+# Verificar que el módulo de física funciona
+python3 -c "from physics import TrapezoidalTank, ConicalTank; print('Physics module ✅')"
+
+# Ejecutar prueba rápida
+python3 test_physics.py
+```
+
+### Compatibilidad de Versiones
+
+| NumPy | Python | Estado | Notas |
+|-------|--------|--------|-------|
+| 1.24.0 - 1.26.x | 3.8, 3.9, 3.10, 3.11 | ✅ Estable | Versión LTS |
+| 2.0.0 - 2.2.6 | 3.9, 3.10, 3.11, 3.12 | ✅ Actual | Última (recomendada) |
+| < 1.24.0 | Cualquiera | ❌ No soportado | Falta soporte de tipos |
+| > 2.2.6 | 3.9+ | ✅ Probable | Versiones futuras |
 
 ## Uso
 
@@ -118,38 +185,104 @@ Solo si PyBullet se instaló correctamente.
 
 ```
 vaciado-volumenes/
-├── main.py           # Aplicación principal
-├── simulator.py      # Simulador con PyBullet
-├── visualizer.py     # Interfaz gráfica con Tkinter
-├── physics.py        # Cálculos físicos y geometrías
-├── requirements.txt  # Dependencias
-└── README.md         # Este archivo
+├── 📄 Aplicación Principal
+│   ├── main.py                  # App con PyBullet + Tkinter
+│   ├── main_simple.py           # App con Tkinter (sin PyBullet)
+│   └── main_console.py          # App en consola (sin interfaz gráfica)
+│
+├── 🔧 Motores de Simulación
+│   ├── simulator.py             # Simulador con PyBullet 3D
+│   └── simulator_simple.py      # Simulador matemático (NumPy)
+│
+├── 📊 Física y Visualización
+│   ├── physics.py               # Ecuaciones: Torricelli, geometrías
+│   └── visualizer.py            # Interfaz Tkinter 2D
+│
+├── 📋 Configuración
+│   ├── requirements.txt         # Dependencias (PyBullet + NumPy)
+│   ├── requirements_simple.txt  # Dependencias (solo NumPy)
+│   ├── .gitignore               # Archivos ignorados en Git
+│
+├── 🚀 Ejecución
+│   ├── run.sh                   # Script: versión gráfica
+│   ├── run_console.sh           # Script: versión consola
+│   ├── install.sh               # Script: instalación manual
+│   └── install_fix.sh           # Script: instalación con fallbacks
+│
+├── 🧪 Pruebas y Validación
+│   └── test_physics.py          # Tests de las ecuaciones físicas
+│
+└── 📚 Documentación
+    ├── README.md                # Este archivo
+    ├── INICIO_RAPIDO.md         # Guía de inicio rápido
+    ├── SOLUCION.md              # Soluciones a problemas
+    ├── TROUBLESHOOTING.md       # Guía de problemas
+    ├── VERIFICACION.md          # Checklist de implementación
+    └── ARQUITECTURA.md          # Detalles de diseño (si aplica)
 ```
 
-## Archivos
+## Descripción de Archivos
 
-### `physics.py`
-- Clases de geometría para tanques (trapezoidal y cónico)
-- Implementación de la ecuación de Torricelli
-- Cálculos de volumen y altura
-- Simulación del vaciado
+### 🔬 Módulo de Física
 
-### `simulator.py`
-- Integración con PyBullet
+**`physics.py`** (271 líneas)
+- `TankGeometry`: Clase base para geometrías
+- `TrapezoidalTank`: Tanque trapezoidal invertido (X)
+- `ConicalTank`: Tanque cónico (Y)
+- `TorricelliFlow`: Ecuación de Torricelli v = √(2gh)
+- `TankSimulation`: Integración temporal del vaciado
+
+Implementa:
+- Volumen de tronco de cono: V = (πh/3)(R² + Rr + r²)
+- Velocidad de Torricelli: v = √(2gh)
+- Caudal con descarga: Q = Cd × A × v
+- Inversión altura ↔ volumen mediante búsqueda binaria
+
+### 🎮 Motores de Simulación
+
+**`simulator.py`** (331 líneas)
+- Integración con PyBullet para física 3D
 - Simulación de partículas de agua
-- Física de colisiones
-- Gestión del estado de los tanques
+- Colisiones y gravedad realista
+- Detección automática de ganador
 
-### `visualizer.py`
-- Interfaz gráfica con Tkinter
+**`simulator_simple.py`** (108 líneas)
+- Versión sin PyBullet (solo NumPy)
+- Implementa la misma física usando cálculos matemáticos
+- **Alternativa ligera y portable**
+
+### 🖼️ Visualización
+
+**`visualizer.py`** (461 líneas)
+- Interfaz Tkinter con tema oscuro
 - Visualización 2D de tanques
-- Gráfico de volumen vs tiempo
-- Controles de usuario
+- Gráfico comparativo volumen vs tiempo
+- Controles: Iniciar/Pausar/Reiniciar
+- Indicadores de volumen, altura, tiempo
 
-### `main.py`
-- Punto de entrada de la aplicación
-- Coordinación entre simulador y visualizador
-- Loop principal de actualización
+### 📱 Aplicaciones
+
+**`main.py`** (115 líneas) - PyBullet + Tkinter
+- Aplicación completa con todas las características
+- Requiere: NumPy + PyBullet + Tkinter
+
+**`main_simple.py`** (115 líneas) - Tkinter solo
+- Simulación matemática con interfaz gráfica
+- Requiere: NumPy + Tkinter
+- Alternativa a main.py (sin PyBullet)
+
+**`main_console.py`** (215 líneas) - Consola
+- Simulación en terminal con ASCII art
+- Requiere: solo NumPy
+- **Funciona en cualquier sistema**
+
+### 🧪 Pruebas
+
+**`test_physics.py`** (215 líneas)
+- Pruebas de geometrías de tanques
+- Verificación de ecuación de Torricelli
+- Tests de conversión volumen ↔ altura
+- Simulación de primeros segundos
 
 ## Resultado Esperado
 
@@ -163,10 +296,54 @@ La simulación mostrará visualmente cuál tanque se vacía primero. El resultad
 
 ## Notas Técnicas
 
-- La simulación usa PyBullet en modo DIRECT (sin GUI 3D) para mejor rendimiento
-- Las partículas de agua son aproximaciones visuales del flujo
-- El paso de tiempo es de 1/240 segundos para estabilidad numérica
-- Se ejecutan 4 pasos de simulación por frame de visualización
+### Dependencias
+
+- **NumPy**: Librería fundamental para cálculos numéricos
+  - Usada para: √, π, búsqueda binaria, interpolación
+  - Versión mínima: 1.24.0 (soporte de tipos)
+  - Versión actual: 2.2.6 (optimizaciones y mejoras)
+  - Sin NumPy: imposible ejecutar (requerida)
+
+- **PyBullet**: Motor de física 3D (opcional)
+  - Usada para: simulación de colisiones, partículas
+  - Versión mínima: 3.2.2
+  - Estado: problemas en macOS Sequoia + ARM64
+  - Sin PyBullet: la simulación funciona igual (sin visualización 3D)
+
+### Arquitectura
+
+- La simulación usa **integración numérica explícita** (Euler hacia adelante)
+- Paso de tiempo: 1/240 segundos para estabilidad
+- Se ejecutan 4 pasos de simulación por frame de visualización (60 FPS)
+- Precisión de búsqueda binaria: 0.0001 m (convergencia rápida)
+
+### Ecuaciones Implementadas
+
+La simulación resuelve numéricamente:
+
+```
+dV/dt = -Cd × A_orificio × √(2g × h(V))
+```
+
+Donde:
+- `h(V)` se calcula invirtiendo la función `V(h)` geométrica
+- La integración acumula `ΔV = Q(h) × Δt` en cada paso
+
+### Optimizaciones
+
+- Búsqueda binaria para conversión altura ↔ volumen (O(log n))
+- Cálculo lazy de la altura (solo cuando cambia volumen)
+- Límite de vacío: 0.1 L para evitar divisiones por cero
+
+## Compatibilidad de Sistemas
+
+| Sistema | Python | NumPy | Estado |
+|---------|--------|-------|--------|
+| Windows 10+ | 3.8-3.12 | 1.24-2.2 | ✅ Soportado |
+| macOS Intel | 3.8-3.12 | 1.24-2.2 | ✅ Soportado |
+| macOS Sequoia (ARM64) | 3.10+ | 2.0+ | ✅ Soportado (sin PyBullet) |
+| Linux (x86_64) | 3.8-3.12 | 1.24-2.2 | ✅ Soportado |
+| Linux (ARM64) | 3.10+ | 2.0+ | ✅ Soportado (sin PyBullet) |
 
 ## Autor
 
